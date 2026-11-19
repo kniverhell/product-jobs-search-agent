@@ -61,7 +61,7 @@ Each rule below came from a real miss. Apply them during step 3, before a role r
 
 ## Reporting — coverage first, always
 
-Open with the denominator. It counts **every query in `04-queries.md`** and **every source**: LinkedIn, the ATS API script (`python3 "<kit>/scan.py"`, run from the project folder; it reads the `scan-screen` block in `01-target-roles.md` and the `scan-boards` block in `04-queries.md`), Workday `site:` queries, and the watchlist. Name whatever wasn't run.
+Open with the denominator. It counts **every query in `04-queries.md`** and **every source**: LinkedIn, the ATS API script (`python3 "<kit>/scan.py"`, run from the project folder; it reads the `scan-screen` block in `01-target-roles.md` and the `scan-boards` block in `04-queries.md`), Workday `site:` queries, and the watchlist. Name whatever wasn't run. `python3 "<kit>/audit_checks.py" coverage <report>` checks this line exactly.
 
 > `Queries run: 12 of 16 (not run: Q10–Q13, geography). Sources: LinkedIn ✓ · scan.py ✓ · Workday site: ✗ not run · watchlist ✓. Candidates: 31. Verified live: 12. Dead or unverifiable: 19. Above threshold: 4.`
 

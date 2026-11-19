@@ -45,6 +45,23 @@ check("9 below 3.5: five-field short report the integrity check accepts; unreada
 check("10 location keep-list: country line, keep-list wording, code collisions, N Locations checked by the scout",
       "country:" in scan and "N Locations" in scan and "CA, DE, IN" in read("templates", "01-target-roles.md")
       and "country: [US" in read("templates", "01-target-roles.md"))
+neg = read("modes", "negotiate.md")
+check("negotiate: offers tested on total annual pay (base + annual bonus, never sign-on); postings stay on base",
+      "total annual pay: base plus annual bonus, never a one-time sign-on" in neg and "Postings are still tested on base" in neg
+      and "Assume base salary" not in neg)
+check("negotiate: Facts first comes before Research, takes the numbers, asks once for the six missing items",
+      0 < neg.find("## Facts first") < neg.find("## Research") and "Take the user's numbers as the offer" in neg
+      and "don't ask again" in neg and "once, in one message" in neg
+      and all(x in neg for x in ("bonus annual or sign-on", "office days and which office", "title", "start date",
+                                 "written or verbal", "deadline")))
+check("negotiate: first-year bonus timing bullet in Prep", "**First-year bonus timing**" in neg
+      and neg.find("## Prep") < neg.find("**First-year bonus timing**") < neg.find("## Rules"))
+check("negotiate: Output saves a dated file, runs the claims check, commits locally as data",
+      "## Output" in neg and "reports/YYYY-MM-DD-company-slug-negotiate.md" in neg and "claims check" in neg
+      and "commit it locally as data (never push)" in neg and "negotiate file" in rule(12))
+check("audits: rule 18 sends exact checks to audit_checks.py and leaves the model the rule changes",
+      "`audit_checks.py`" in rule(18) and "only rule changes" in rule(18) and "audit_checks.py" in integrity
+      and "audit_checks.py" in scan and "| `audit_checks.py` |" in skill)
 check("one home: the old paraphrases are not left behind as parallel rules",
       skill.count("however short") == 1 and skill.count("try once") == 1 and skill.count("Range: X if fact=value") == 1,
       (skill.count("however short"), skill.count("try once"), skill.count("Range: X if fact=value")))

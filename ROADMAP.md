@@ -51,6 +51,8 @@ Shipped as the scope guard in v1.1.0; see *Done*. The number stays so the others
 
 ## Done
 
+- **Exact audit checks in code; negotiate mode changes** *(2026-11-19, v1.6.0)*. `audit_checks.py` (`diff`, `coverage`) takes the exact-match checks away from the auditing model, which now reads only rule changes. Negotiate mode tests offers on total annual pay, gains *Facts first*, a first-year bonus bullet and an *Output* section. Tested on fictional fixtures (`tests/test_audit.py`, `tests/test_rules.py`); not yet run in a live session.
+
 - **Ten lessons from live use** *(2026-11-19, v1.5.0)*. Each written into the rule it corrects, none as a parallel rule: what to do when a rule blocks a request; a facts file (`09-facts.csv`) applied by code; a `Range:` line and `tracker_io.py resolve`; pasted rows confirmed except the score; field-level reverts; agent-facing output rules kept in files; the three end-of-run headings with no exemption; supply versus a coverage defect; short reports below 3.5 and a "You open these yourself:" line; a `country:` keep-list for locations in `scan.py`. Tested on fictional fixtures (`tests/test_tracker.py`, `tests/test_rules.py`, location cases in `tests/test_scan.py`); not yet run in a live session.
 
 - **"Titles lie" in `SKILL.md`** *(2026-11-09, v1.4.3, item 3)*. A *Titles lie* subsection under Scoring, referenced from the Level fit row: level comes from the JD (search `reports` / `team of` / `mentor` / `recruit`), never the title; a missing signal is Unknown; the comp band is a check; the two observed failures are listed. Before this the rule was only in the README.

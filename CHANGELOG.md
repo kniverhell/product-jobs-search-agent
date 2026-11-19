@@ -3,6 +3,22 @@
 Every release bumps `version` in `.claude-plugin/plugin.json` and adds an entry here, in the same commit. Installed
 copies update only when the version changes.
 
+## 1.6.0 (2026-11-19)
+
+- audit: exact checks are now code. New read-only `audit_checks.py`: `diff` says whether a change (working tree,
+  `--staged`, or a rev-range) touched only data files (tracker, facts, reports, inbound, tailored, sent and the notes
+  files) or which files need the model; an unrecognized file is never called data. `coverage <file>` checks the scout's
+  coverage line is present and adds up (queries run against listed, the not-run part, verified + dead = candidates, every
+  source named). `SKILL.md` rule 18 now says so, `integrity` runs `diff` first, and `modes/scan.md` points to
+  `coverage`. The auditing model reads only rule changes, where judgment is needed.
+- negotiate: an offer, including pre-offer numbers the user reports, is tested on total annual pay (base plus annual
+  bonus, never a one-time sign-on); postings are still tested on base. New *Facts first* section before Research: the
+  user's numbers are the offer, implications are read and not asked again, and the six missing items (bonus annual or
+  sign-on; office days and which office; title; start date; written or verbal; deadline) are asked once in one message.
+  New Prep bullet, *First-year bonus timing*. New *Output* section: save the prep as a dated
+  `reports/…-negotiate.md`, run the claims check, commit it locally as data (never a push); rule 12 names this one
+  exception to "committing to any repo", and `integrity` does not require seven blocks of a negotiate file.
+
 ## 1.5.0 (2026-11-19)
 
 Ten lessons from live use, each written into the rule it corrects.
