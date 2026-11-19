@@ -288,6 +288,36 @@ try:
     check("age: retirement is the same with and without the window", "Proposed for retirement" in board_section(a) and board_section(a) == board_section(b), (board_section(a), board_section(b)))
     a, b = prob_run([job("pold", "2026-10-02")], None), prob_run([job("pold", "2026-10-02")], stale)
     check("age: a board whose only postings are dropped by age is not proposed for retirement", "Proposed for retirement" not in board_section(b))
+    # ── Location keep-list (country: US) ─────────────────────────────────────────
+    def jobl(jid, loc):
+        return {"title": "Director, Product Platform", "location": {"name": loc}, "first_published": "2026-10-31",
+                "absolute_url": f"https://example.com/{jid}"}
+    LOCS = {"sf": "San Francisco", "sfca": "San Francisco, CA", "tx": "Austin, TX", "tor": "Toronto, CA", "ber": "Berlin, DE",
+            "blr": "Bangalore, IN", "ind": "Indianapolis, IN", "wil": "Wilmington, DE", "rem": "Remote", "remus": "Remote - US",
+            "remuk": "Remote - UK", "remeu": "Remote - EMEA", "lon": "London", "multi": "3 Locations", "none": "",
+            "mix": "New York; London", "abroad": "London; Paris", "nm": "New Mexico", "mx": "Mexico City",
+            "geo": "Tbilisi, Georgia", "ga": "Atlanta, Georgia", "rca": "Remote, Canada"}
+    KEEP = {"sf", "sfca", "tx", "ind", "wil", "rem", "remus", "multi", "none", "mix", "nm", "ga"}
+    d, m = new_project(extra="country: US\n")
+    t = go(m, d1, {gh("age-gh"): {"jobs": [jobl(k, v) for k, v in LOCS.items()]}})
+    check("location: keeps US places, bare majors, remote forms, N Locations and no location; drops the rest",
+          shown(t) == KEEP, sorted(shown(t) ^ KEEP))
+    check("location: CA, DE and IN with a known foreign city drop; with a US city they stay",
+          not ({"tor", "ber", "blr"} & shown(t)) and {"ind", "wil"} <= shown(t))
+    check("location: coverage line counts the drops and the postings to check",
+          f"dropped by location: {len(LOCS) - len(KEEP)} · locations to check: 2" in t, t[:700])
+    check("location: unread locations are flagged for the scout", t.count("locations unread, check") == 2)
+    d, m = new_project()
+    t = go(m, d1, {gh("age-gh"): {"jobs": [jobl(k, v) for k, v in LOCS.items()]}})
+    check("location: with no country line nothing is dropped and the coverage line is unchanged",
+          shown(t) == set(LOCS) and "dropped by location" not in t)
+    for name, line, want in (("unsupported country", "country: Canada", "no location keep-list for 'Canada'"),
+                             ("placeholder country", "country: [US]", "placeholder"),
+                             ("country twice", "country: US\ncountry: US", "'country:' is given twice")):
+        p = tempfile.mkdtemp(dir=T); write_config(p, 160000, old, screen_extra=line + "\n")
+        r = scan_in(p)
+        check(f"config error, {name}: exit 1, '{want}'", r.returncode == 1 and r.stdout.startswith("STOP: ") and want in r.stdout,
+              r.stdout.strip()[:200])
 finally:
     os.chdir("/"); shutil.rmtree(T)
 print(f"{'FAILED' if fails else 'passed'}: {fails} failure(s)"); sys.exit(1 if fails else 0)

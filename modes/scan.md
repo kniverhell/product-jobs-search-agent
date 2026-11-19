@@ -12,6 +12,10 @@ Find roles by **position, not by company**. The query is the input; the employer
 
 Reject if it 404s, redirects to a careers homepage, is absent from the employer's board, or exists only on an aggregator. **No `verified_on`, no report.**
 
+A posting that passed the screen but is a shell page (renders no JD text) or too long to read is not rejected and not an issue: list it on one line in **Found** headed `You open these yourself:`, with company, title and URL.
+
+**A posting whose location reads only "N Locations" is kept by the location screen** (`scan.py`, `country:` in the `scan-screen` block). Open it and read the real locations before scoring: drop it only if none is in the target country.
+
 ### ⚠ Aggregator metadata is wrong in every field
 
 LinkedIn, Indeed, Glassdoor, Built In and the rest are discovery tools only. In live use, every field has been observed wrong:
@@ -72,6 +76,8 @@ A posting with no readable date is kept and flagged, never dropped. `--since N` 
 **On a run with no age limit** (the first run, `--all`, or no board with an earlier read), say so and **show the
 candidate count before reading any posting**: the list is the whole board, not the new part of it.
 
+**A shortfall with full coverage is supply, not a defect.** Delivering fewer roles than the target counts as an issue only when boards read < boards listed or searches run < searches listed. Otherwise report `not enough roles: 0 (supply: N delivered, coverage complete)`.
+
 Never report an absence without it. "The market is quiet" after running three queries is not a finding, it is an unread report — and the difference between a quiet market and an unread one is the entire value of the scan.
 
 Name any query that could not run and why.
@@ -94,7 +100,7 @@ If a qualifying role arrives from outside the query set — a recruiter, a refer
 
 ## When coverage is thin
 
-Widen in this order, and say which lever was pulled:
+Coverage is thin only when boards read < boards listed or searches run < searches listed (a shortfall with full coverage is supply; see *Reporting*), or when the user asks for more. Then widen in this order, and say which lever was pulled:
 1. Tier 2 queries
 2. Geography tiers not yet run
 3. Threshold to 3.2 **for one run only**, labelled

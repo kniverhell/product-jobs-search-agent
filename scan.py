@@ -19,6 +19,7 @@ Configuration lives in your project folder, never in this script:
       include: "product", "platform"
       exclude: "engineer", "sales"
       lookback days: 8              (optional; whole number >= 1; missing means 8)
+      country: US                   (optional; missing means no location screen. Only US has a keep-list)
     Terms are double-quoted, so spaces and commas inside a term are kept ("vp ", "head,").
     A key may repeat; its terms add up.
   - The boards: a ```scan-boards block in 04-queries.md, one per line:
@@ -27,6 +28,11 @@ Configuration lives in your project folder, never in this script:
     free text (e.g. "alert 2026-11-03", "paused 2026-10-20 rejected"). Paused boards are still scanned; their roles are
     labeled "paused: rejected <date>". Probation boards become active after a scan reads real listings.
 A missing, empty, placeholder or malformed config stops the scan (exit 1) with the file and line.
+
+Location keep-list (only with a `country:` line): a posting stays only if its location is in that country: a state
+name or code, "City, ST", a major city on its own ("San Francisco"), or remote with that country or no country named.
+Everything else drops. A code that is also a country code (CA, DE, IN...) with a known foreign city still drops.
+A posting listing only "N Locations", or no location at all, is kept and flagged for the scout to check.
 
 Posting-age window: each board shows postings up to max(lookback days, days since that board's last successful read + 1)
 days old. A board with no recorded read has no age limit (first run, a board added later). The last successful read of
@@ -62,6 +68,7 @@ LAST_RAW = 0      # postings the last board returned before the title filter
 LOOKBACK_DEFAULT = 8
 LOOKBACK = LOOKBACK_DEFAULT   # days; the 'lookback days:' line of the scan-screen block
 STATE_FILE = "scan-state.json"
+COUNTRY = None   # the 'country:' line of the scan-screen block; None = no location screen
 
 
 class ConfigError(Exception):
@@ -104,15 +111,24 @@ def parse_terms(name, n, line, value):
 
 
 def load_config():
-    global COMP_FLOOR, SENIORITY, DOMAIN, EXCLUDE, GREENHOUSE, ASHBY, LEVER, LOOKBACK
-    floor, lookback, lists = None, None, {"level": [], "include": [], "exclude": []}
+    global COMP_FLOOR, SENIORITY, DOMAIN, EXCLUDE, GREENHOUSE, ASHBY, LEVER, LOOKBACK, COUNTRY
+    floor, lookback, country, lists = None, None, None, {"level": [], "include": [], "exclude": []}
     for n, line in read_block(SCREEN_FILE, "scan-screen"):
         key, sep, value = line.partition(":")
         key = key.strip().lower()
-        if not sep or (key not in ("comp floor", "lookback days") and key not in lists):
-            raise ConfigError(f"{SCREEN_FILE}:{n}: expected 'comp floor:', 'level:', 'include:', 'exclude:' "
-                              f"or 'lookback days:': {line}")
-        if key == "lookback days":
+        if not sep or (key not in ("comp floor", "lookback days", "country") and key not in lists):
+            raise ConfigError(f"{SCREEN_FILE}:{n}: expected 'comp floor:', 'level:', 'include:', 'exclude:', "
+                              f"'lookback days:' or 'country:': {line}")
+        if key == "country":
+            if placeholder(value):
+                raise ConfigError(f"{SCREEN_FILE}:{n}: placeholder not filled in: {line}")
+            if country is not None:
+                raise ConfigError(f"{SCREEN_FILE}:{n}: 'country:' is given twice: {line}")
+            if value.strip().upper().replace(".", "") not in ("US", "USA", "UNITED STATES"):
+                raise ConfigError(f"{SCREEN_FILE}:{n}: no location keep-list for {value.strip()!r}; only US is "
+                                  f"built in (remove the 'country:' line to turn the location screen off): {line}")
+            country = "US"
+        elif key == "lookback days":
             if placeholder(value):
                 raise ConfigError(f"{SCREEN_FILE}:{n}: placeholder not filled in: {line}")
             if lookback is not None:
@@ -153,6 +169,7 @@ def load_config():
 
     COMP_FLOOR = floor
     LOOKBACK = lookback if lookback is not None else LOOKBACK_DEFAULT
+    COUNTRY = country
     SENIORITY, DOMAIN, EXCLUDE = lists["level"], lists["include"], lists["exclude"]
     GREENHOUSE, ASHBY, LEVER = boards["greenhouse"], boards["ashby"], boards["lever"]
 
@@ -166,6 +183,113 @@ def passes_title(title: str) -> bool:
     if any(e in t for e in EXCLUDE):
         return False
     return True
+
+
+# ── Location keep-list (US) ────────────────────────────────────────────────────
+US_STATES = {
+    "AL": "alabama", "AK": "alaska", "AZ": "arizona", "AR": "arkansas", "CA": "california", "CO": "colorado",
+    "CT": "connecticut", "DE": "delaware", "DC": "district of columbia", "FL": "florida", "GA": "georgia",
+    "HI": "hawaii", "ID": "idaho", "IL": "illinois", "IN": "indiana", "IA": "iowa", "KS": "kansas",
+    "KY": "kentucky", "LA": "louisiana", "ME": "maine", "MD": "maryland", "MA": "massachusetts",
+    "MI": "michigan", "MN": "minnesota", "MS": "mississippi", "MO": "missouri", "MT": "montana",
+    "NE": "nebraska", "NV": "nevada", "NH": "new hampshire", "NJ": "new jersey", "NM": "new mexico",
+    "NY": "new york", "NC": "north carolina", "ND": "north dakota", "OH": "ohio", "OK": "oklahoma",
+    "OR": "oregon", "PA": "pennsylvania", "RI": "rhode island", "SC": "south carolina", "SD": "south dakota",
+    "TN": "tennessee", "TX": "texas", "UT": "utah", "VT": "vermont", "VA": "virginia", "WA": "washington",
+    "WV": "west virginia", "WI": "wisconsin", "WY": "wyoming",
+}
+# Major cities that count without a state ("San Francisco"). Names shared with well-known foreign cities are left out.
+US_CITIES = {
+    "new york", "nyc", "new york city", "brooklyn", "los angeles", "chicago", "houston", "phoenix", "philadelphia",
+    "san antonio", "san diego", "dallas", "san jose", "austin", "jacksonville", "fort worth", "columbus",
+    "charlotte", "san francisco", "sf", "indianapolis", "seattle", "denver", "boston", "el paso", "nashville",
+    "detroit", "oklahoma city", "portland", "las vegas", "memphis", "louisville", "baltimore", "milwaukee",
+    "albuquerque", "tucson", "fresno", "sacramento", "kansas city", "atlanta", "omaha", "raleigh", "miami",
+    "oakland", "minneapolis", "tulsa", "cleveland", "tampa", "new orleans", "pittsburgh", "cincinnati",
+    "st. louis", "saint louis", "salt lake city", "orlando", "irvine", "santa clara", "sunnyvale",
+    "mountain view", "palo alto", "menlo park", "redwood city", "boulder", "scottsdale", "honolulu",
+    "anchorage", "boise", "durham", "providence", "hartford", "stamford", "jersey city", "bay area",
+    "san francisco bay area", "washington dc", "washington d.c.",
+}
+# Codes that are also country codes: with one of these, a known foreign city still drops.
+FOREIGN_FOR_CODE = {
+    "CA": {"toronto", "vancouver", "montreal", "montréal", "calgary", "ottawa", "edmonton", "mississauga",
+           "waterloo", "winnipeg", "quebec", "québec", "halifax", "victoria"},
+    "DE": {"berlin", "munich", "münchen", "hamburg", "frankfurt", "cologne", "köln", "düsseldorf", "dusseldorf",
+           "stuttgart", "leipzig", "dresden"},
+    "IN": {"bangalore", "bengaluru", "mumbai", "delhi", "new delhi", "hyderabad", "pune", "chennai", "gurgaon",
+           "gurugram", "noida", "kolkata", "ahmedabad"},
+    "AL": {"tirana"}, "AR": {"buenos aires"}, "CO": {"bogota", "bogotá", "medellin", "medellín"},
+    "GA": {"libreville", "tbilisi", "batumi"}, "ID": {"jakarta", "surabaya"}, "LA": {"vientiane"},
+    "MA": {"casablanca", "rabat", "marrakech"}, "MD": {"chisinau", "chișinău"}, "ME": {"podgorica"},
+    "MT": {"valletta"}, "NE": {"niamey"}, "PA": {"panama city", "panama"}, "SD": {"khartoum"}, "TN": {"tunis"},
+}
+# Country words that mark a place as outside the US (checked after state names are removed, so "New Mexico" is safe).
+FOREIGN_WORDS = {
+    "canada", "united kingdom", "uk", "england", "scotland", "ireland", "india", "germany", "france", "spain",
+    "italy", "netherlands", "poland", "portugal", "sweden", "norway", "denmark", "finland", "switzerland",
+    "austria", "belgium", "israel", "australia", "new zealand", "singapore", "japan", "china", "mexico", "brazil",
+    "argentina", "colombia", "chile", "philippines", "ukraine", "romania", "turkey", "egypt", "nigeria",
+    "south africa", "kenya", "emea", "apac", "latam", "europe", "asia", "eu", "uae", "dubai",
+}
+LOC_CHECK = re.compile(r"^\s*(?:\d+|multiple|various)\s+locations?\s*$", re.I)
+SPLIT_PLACES = re.compile(r"\s*(?:;|\||\n|/|\bor\b)\s*", re.I)
+US_WORDS = ("united states", "usa", "u.s.a.", "u.s.", "us", "america")
+GENERIC_REMOTE = {"", "anywhere", "worldwide", "global", "north america", "americas", "flexible", "distributed",
+                  "within the us", "hq"}
+
+
+def _words(text):
+    return re.sub(r"[^a-z0-9.À-ɏ ]+", " ", text.lower()).split()
+
+
+def _has(text, phrase):
+    return re.search(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", text) is not None
+
+
+def _foreign(text):
+    for st in sorted(US_STATES.values(), key=len, reverse=True):
+        text = re.sub(rf"(?<![a-z]){re.escape(st)}(?![a-z])", " ", text)
+    return any(_has(text, w) for w in FOREIGN_WORDS)
+
+
+def _place_in_us(place):
+    """True when this one place is inside the US by the keep-list."""
+    p = place.strip().lower()
+    if not p:
+        return False
+    if re.search(r"\bremote\b|\bwork from home\b|\bwfh\b", p):
+        rest = re.sub(r"\b(?:remote|hybrid|work from home|wfh|only)\b|[()\-–—,:]", " ", p)
+        rest = re.sub(r"\s+", " ", rest).strip()
+        if any(_has(rest, w) for w in US_WORDS) or _place_in_us(rest) and rest:
+            return True
+        return rest in GENERIC_REMOTE
+    if any(_has(p, w) for w in ("united states", "usa", "u.s.a.", "u.s.")) or re.search(r",\s*us\s*$", p):
+        return True
+    m = re.fullmatch(r"(.+?),\s*([a-z]{2})(?:\s*,?\s*(?:usa|us|united states))?", p)
+    if m and m.group(2).upper() in US_STATES:
+        city, code = m.group(1).strip(), m.group(2).upper()
+        return city not in FOREIGN_FOR_CODE.get(code, ())
+    if re.fullmatch(r"[a-z]{2}", p) and p.upper() in US_STATES:
+        return True                      # a bare state code: kept (a bare CA may be Canada; the scout checks the JD)
+    if _foreign(p):
+        return False
+    for code, st in US_STATES.items():
+        if _has(p, st):
+            city = re.sub(rf"(?<![a-z]){re.escape(st)}(?![a-z])", "", p).strip(" ,")
+            return city not in FOREIGN_FOR_CODE.get(code, ())
+    return any(_has(p, c) for c in US_CITIES) and not _foreign(p)
+
+
+def location_verdict(loc):
+    """"keep", "check" (kept, but its real locations are unread) or "drop", by the US keep-list. Only call with
+    COUNTRY set. A multi-place location is kept when any place in it is in the US."""
+    text = (loc or "").strip()
+    if not text:
+        return "check"
+    if LOC_CHECK.match(text):
+        return "check"
+    return "keep" if any(_place_in_us(x) for x in SPLIT_PLACES.split(text) if x.strip()) else "drop"
 
 
 def staleness_flag(posted_date: str) -> str:
@@ -806,6 +930,8 @@ def main(since=None, all_runs=False):
     read_ok    = []     # (state key, reference date used, whether this run may record the read)
     dropped    = 0      # postings older than their board's window
     undated    = 0      # postings with no readable date, kept
+    loc_dropped = 0     # postings outside the country keep-list
+    loc_check  = 0      # postings kept with "N Locations" or no location: the scout reads them
     unlimited  = []     # boards read with no age limit
     longer     = {}     # board -> window when it is longer than lookback days
     ok_count   = 0
@@ -830,6 +956,18 @@ def main(since=None, all_runs=False):
                 print(f"ERROR: {err}")
                 continue
             ok_count += 1
+            if COUNTRY:   # the location keep-list is part of the screen, so it runs before promotion and retirement
+                kept_loc = []
+                for h in hits:
+                    v = location_verdict(h["location"])
+                    if v == "drop":
+                        loc_dropped += 1
+                        continue
+                    if v == "check":
+                        loc_check += 1
+                        h["staleness"] += " · locations unread, check"
+                    kept_loc.append(h)
+                hits = kept_loc
             note = board_note(key, slug)
             for h in hits:
                 if note:
@@ -887,6 +1025,7 @@ def main(since=None, all_runs=False):
         age_line += "."
         if unlimited:
             age_line += f" No limit for {', '.join(sorted(unlimited))} (no earlier read recorded)."
+    loc_tail = (f" · dropped by location: {loc_dropped} · locations to check: {loc_check}" if COUNTRY else "")
     comp_note = (f"Comp floor ${COMP_FLOOR:,} applied at scan time where compensation is disclosed."
                  if COMP_FLOOR > 0 else
                  "No comp floor set. Set 'comp floor:' in the scan-screen block of 01-target-roles.md to filter by base salary.")
@@ -896,7 +1035,7 @@ def main(since=None, all_runs=False):
         f"",
         f"**Boards read: {ok_count} of {total}. "
         f"Failed: {len(failed)} ({', '.join(f[0] for f in failed) or 'none'}). "
-        f"Candidates above filter: {len(candidates)} (dropped by age: {dropped} · undated kept: {undated}).**",
+        f"Candidates above filter: {len(candidates)} (dropped by age: {dropped} · undated kept: {undated}{loc_tail}).**",
         f"",
         *([f"Boards by status: {tally['active']} active · {tally['probation']} probation · {tally['paused']} paused "
            f"(scanned, labeled)" + (f" · {len(skipped_nogo)} skipped (no-go list)" if skipped_nogo else "") + ".", ""]
@@ -968,7 +1107,7 @@ def main(since=None, all_runs=False):
 
     print(f"\n{'─'*60}")
     print(f"Boards read: {ok_count}/{total}. Candidates: {len(candidates)} "
-          f"(dropped by age: {dropped} · undated kept: {undated}).")
+          f"(dropped by age: {dropped} · undated kept: {undated}{loc_tail}).")
     print(age_line)
     for w in warn:
         print(f"Note: {w}.")

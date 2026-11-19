@@ -3,6 +3,36 @@
 Every release bumps `version` in `.claude-plugin/plugin.json` and adds an entry here, in the same commit. Installed
 copies update only when the version changes.
 
+## 1.5.0 (2026-11-19)
+
+Ten lessons from live use, each written into the rule it corrects.
+
+- `SKILL.md` rule 12: when a rule blocks part of a request, try once: name the rule (file and line), list the answers it
+  accepts, say the one given doesn't qualify, do the allowed part, queue the rule change in `TASKS.md`, never ask the same
+  thing twice. Every question to the user says what the thing is, gives an example from their data and says what the
+  answer changes. A status the user states in words naming the company and role is committed as data right away.
+- Confirmed facts are stored once. New `09-facts.csv` (`date,scope,fact,value,source`; scope is one row, a company, or a
+  company plus a title pattern); `tracker_io.py` applies a fact to every matching row (`read_facts`, `add_fact`,
+  `facts_for`). No session asks for a stored fact. The employer's own wording counts as a source, saved with the wording
+  and URL. Setup creates the file and both gitignores list it.
+- A score range records what resolves it: one line, `Range: X if fact=value; Y otherwise`, in the report.
+  `python3 tracker_io.py resolve [--write]` sets the score to the matching end and appends `Resolved <date>: fact = value
+  (source) → score` to the report. No re-evaluation; rule 9 names this as the one code path that may set a score.
+- A row the user pastes is confirmed in every field except the score, which is ignored silently (`apply_pasted_row`).
+- Reverts are field-level (`revert_fields`, `restore_row`): a failing score reverts only the score, and a field the user
+  confirmed is never reverted. `integrity` says so.
+- Output rules the agents must follow live in the skill and mode files; memory only points to them (rule 16).
+- The Blocked on me · Changed · Found headings now end every session or run report, however short (rule 13).
+- scan: a shortfall with full coverage is supply, not a defect (`not enough roles: 0 (supply: N delivered, coverage
+  complete)`); it counts as an issue only when boards read < boards listed or searches run < searches listed.
+- evaluate: a role that cannot reach 3.5 gets a five-field short report (role row, score, the rule line quoted with
+  `file:line`, the resolving question, one line why); `integrity` accepts it. Postings that passed the screen but were
+  shell pages or too long to read go on one line in Found, `You open these yourself:`, and are not an issue.
+- scan.py: an optional `country: US` line in the `scan-screen` block turns on a location keep-list. Kept: a state name
+  or code, "City, ST", a major city on its own, remote with the US or no country named. Everything else drops; a code that
+  is also a country code (CA, DE, IN) next to a known foreign city still drops. "N Locations" and empty locations are
+  kept and flagged for the scout. Without the line, nothing changes. Only `US` is built in; another value stops the scan.
+
 ## 1.4.3 (2026-11-09)
 
 - scoring: the "Titles lie" rule is now in `SKILL.md`, where the agent reads it when it scores. Level fit comes from what

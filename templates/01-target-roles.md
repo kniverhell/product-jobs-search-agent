@@ -211,9 +211,16 @@ the days since that board's last successful read (plus one), so a long gap or a 
 have not seen. A board with no recorded read (the first run, a board you just added) has no age limit. Use `8` unless
 you scan less often than weekly; a whole number, at least 1. The line is optional (missing means 8).
 
+`country` turns on a **keep-list** for locations; leave the line out to screen no locations. With `country: US`, a
+posting stays only if its location is a state name or code, "City, ST", a major city on its own ("San Francisco"), or
+remote with the US or no country named. Everything else drops. A code that is also a country code (CA, DE, IN) next to
+a known foreign city still drops. A posting that lists only "N Locations", or no location, is kept and the scout reads
+its real locations. Only `US` is built in; any other value stops the scan.
+
 ```scan-screen
 comp floor: [your base floor as a whole number, e.g. 160000; 0 = off]
 lookback days: 8
+country: [US, or delete this line to screen no locations]
 level: "[a level word, e.g. director]", "[another, e.g. head of]"
 include: "[a domain word, e.g. product]", "[another]"
 exclude: "[a word that rules a title out, e.g. engineer]", "[another]"

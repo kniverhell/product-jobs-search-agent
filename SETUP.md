@@ -81,6 +81,7 @@ Setup created these too; fill them in:
 
 - `01-target-roles.md`: **all of your scoring rules.** Role archetypes, the problem spaces you've owned (this feeds Domain fit), title levels, location modifiers, company tiers, hard blockers, no-go list, trajectory rule
 - `needs-evaluation.md`: starts empty. The system lists unscored roles with an open decision here; a score only ever comes from an evaluation
+- `09-facts.csv`: starts as a header (`date,scope,fact,value,source`). A fact you confirm once (say, days on-site for one company) is stored here with its source, and code applies it to every matching row; nothing asks you for it again
 - `03-portals.md` — your ATS registry and employer watchlist
 - `04-queries.md` — your query set for web discovery (Tier 1 core, Tier 2 adjacent, Tier 3 geography)
 - `07-network.md` — everyone you actually know: former colleagues by employer, vendor contacts, warm ties

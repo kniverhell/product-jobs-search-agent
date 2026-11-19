@@ -2,7 +2,7 @@
 
 The core mode. Triggered by any pasted JD or URL, with or without instruction.
 
-Write the report to `reports/YYYY-MM-DD-company-slug.md` with these seven blocks. Then update the tracker to `Evaluated` with the score and archetype, and remove the row from `needs-evaluation.md` if it was there. This is the only way a role gets a score.
+Write the report to `reports/YYYY-MM-DD-company-slug.md` with these seven blocks. **Exception: a role that cannot reach 3.5 (the show threshold, `SKILL.md` rule 4) gets a short report of five fields instead**, because nobody reads a full report for a role that is never shown: (1) the role row (company, title, URL), (2) the score, (3) the one rule line that set or capped it, quoted with `file:line`, (4) the resolving question, if any, (5) one line on why. The integrity report check accepts either form. Then update the tracker to `Evaluated` with the score and archetype, and remove the row from `needs-evaluation.md` if it was there. This is the only way a role gets a score.
 
 ## Before you score
 
@@ -17,6 +17,8 @@ What the job actually is, in three sentences, stripped of the recruiting languag
 
 ## B. Fit assessment
 Score all five dimensions with a sentence each, then the holistic 1.0–5.0. Use the scales in `SKILL.md`: **Domain is problem ownership** (have you owned the problem this job exists to solve?) and **Evidence is provable with numbers** (score it requirement by requirement, naming the ledger entry and its status for each: Solid, partial, or none). Keep a gap in one dimension, not both. When you give a half point, state the split: what pushed it up and what held it back. If `SPECIALTY_PATH` is `open-to-drift`, never describe an off-specialty role as a re-label or a detour. Name the archetype. Then state the **location tier and modifier** from `01-target-roles.md`, and the final score — showing both numbers. If the modifier is what pushes it below the Apply threshold, say that explicitly; it's a different decision from a role that's simply weak.
+
+**If the score is a range or rests on an unconfirmed condition, add exactly one line: `Range: X if fact=value; Y otherwise`.** Name the fact the way it will be stored in `09-facts.csv`. When that fact is confirmed, `tracker_io.py resolve` sets the score to the matching end and appends `Resolved <date>: fact = value (source) → score` to this report; nothing is re-evaluated.
 
 Then two lists:
 - **Where you're strong** — JD requirement → the specific proof point that answers it, with the number
