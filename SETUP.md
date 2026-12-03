@@ -44,6 +44,49 @@ It refuses to run in your home folder, in `/`, or in the clone.
 
 ---
 
+## Day 1 order
+
+Start with people, then rules, then boards. Run setup first (Step 1b), then:
+
+1. **Request your LinkedIn connections export, by hand.** Do it first, because it isn't instant. Save it outside your
+   project folder and never add it to git. The kit doesn't import it, and no agent opens LinkedIn.
+2. **Fill in `config.md` and `01-target-roles.md`** (Steps 2 and 4). Not sure what you want yet? Get grilled first
+   (below).
+3. **Fill in `07-network.md` from the export,** by hand: the people you actually know, not every row.
+4. **Label your job alerts and run `discover`:** see [modes/discover.md](modes/discover.md). It starts with a board
+   scan, so it needs your `scan-screen` block and at least one real line in `scan-boards` (see *Optional: scan.py
+   configuration*).
+5. **Scan your best 10 to 15 boards first.** Put them in the `scan-boards` block in `04-queries.md`, then add more.
+
+### Optional: talk your goals through with GrillMe
+
+[`grill-me`](https://github.com/mattpocock/skills), by Matt Pocock (@mattpocockuk), is a third-party skill that
+interviews you in rounds of questions, each with a recommended answer. It isn't part of this kit. Install the pack:
+
+```bash
+claude plugin install mattpocock-skills@claude-plugins-official
+```
+
+Start a new session in your project folder, type `/grill-me`, and paste:
+
+> Grill me on my job search goals before I fill in config.md and 01-target-roles.md. Cover: the ideal role and the
+> ones I'd also take; title levels and managing vs individual contributor; remote, hybrid or in office, days on-site,
+> commute limit and relocation; base comp floor for remote, hybrid and on-site, and separately what I'd ask for;
+> company types and stage; hard blockers and no-go employers; staying in my specialty or drifting. Don't open
+> LinkedIn. When we agree, summarize it by file. Edit nothing until I confirm.
+
+Then put the answers where they live:
+
+| What you settled | Where it goes |
+|---|---|
+| Background, comp floors, home metro, days on-site, commute, relocation, specialty path | `config.md` |
+| Role archetypes, title levels, location modifiers, company tiers, blockers, no-go list | `01-target-roles.md` |
+
+The recommended answers are the model's suggestions, not market data. Your floor is your walk-away number; don't let
+a suggestion move it. Comp research for a real offer is `negotiate`.
+
+---
+
 ## Step 2: Copy and fill out `config.md`
 
 Setup put `config.md` in your project folder. Edit that copy, never the template. If your project folder is a git
