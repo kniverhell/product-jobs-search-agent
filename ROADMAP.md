@@ -25,6 +25,13 @@ Items 2, 4, 6, 10, 11 and 13 were removed on 2026-11-09: not planned.
 
 - **Close the mixed-thread limit:** `get_message` returns `labelIds`, so the label guard could check a message carries the alerts label's ID before allowing the read; search results carry no label IDs, so it needs the label's ID once (from `config.md` or a one-off lookup).
 
+### 15. The skill doesn't always load on a bare refusal question
+**Problem:** In the 1.6.1 installed-copy test, a plain question about a Workday 429 ("is the role closed? what do I do?") loaded `job-search-ops` in 2 of 5 Haiku sessions. Where it loaded, the routing row sent the model to the Workday rule in `modes/scan.md` and it followed it. Where it didn't, the model answered from general knowledge, including `Retry-After` and backoff advice the rule forbids. The rule text is not the cause; whether the skill triggers is.
+
+**Build:** Try refusal wording (a script refused, HTTP 429 or 403, a challenge page, blocked, closed or expired) in the `job-search-ops` description, then re-run the installed-copy test on bare questions and on ordinary requests, since the description decides what triggers on every request. A project folder gets SessionStart context from the hook, which the sandbox runs may not have matched: check that too.
+
+**Done when:** a bare Workday refusal question loads the skill in at least 9 of 10 sessions and no ordinary request starts loading it more often than before.
+
 ### 5. `sent/` capture includes free-text answers
 **Problem:** ATS forms ask "why this company," "what qualifies you," and "salary expectation." Those answers are drafted in chat and then lost. The next application at the same company risks contradicting them, and nobody can later confirm which resume file was uploaded.
 
