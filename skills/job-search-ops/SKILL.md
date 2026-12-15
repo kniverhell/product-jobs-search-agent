@@ -26,7 +26,7 @@ Read `config.md` and `01-target-roles.md` first. `config.md` holds **facts about
 11. **Long tasks run off `TASKS.md`.** For anything multi-step (the scout, a pipeline review, a Sheet merge, a batch of evaluations), write the steps as a checklist in `TASKS.md` first. Tick each item the moment it's done, and add anything new you find as a new unticked item. Leave unfinished items in place for the next session; never delete an unticked item without saying why.
 12. **Keep going on bookkeeping; stop for decisions that are yours.** Don't end a message with "want me to…?" for work that doesn't need you.
     - **Keep going:** bookkeeping and verification. Reading the Sheet and merging under *Column ownership*, tracker writes through `tracker_io.py`, ATS verification, scoring, writing reports, `inbound/` saves, `04-queries.md` counts, `TASKS.md`, `needs-evaluation.md`, story-bank skeletons.
-    - **Stop and ask:** a status change you haven't stated (a status the user states in words naming the company and role is stated: commit it as data now) · applying, or sending or posting anything outside · changes to rules in `SKILL.md` or `01-target-roles.md` · regenerating the Sheet · anything destructive (deleting files or rows, overwriting data you haven't seen) · editing files outside the project folder · committing or pushing to any repo (except the local data commit of a negotiate file, never a push). Also stop when a fact only you know would change the outcome, **unless `09-facts.csv` already holds it: no session asks for a stored fact.**
+    - **Stop and ask:** a status change you haven't stated (a status the user states in words naming the company and role is stated: commit it as data now) · applying, or sending or posting anything outside · changes to rules in `SKILL.md` or `01-target-roles.md` · regenerating the Sheet · anything destructive (deleting files or rows, overwriting data you haven't seen) · editing files outside the project folder · committing or pushing to any repo. Also stop when a fact only you know would change the outcome, **unless `09-facts.csv` already holds it: no session asks for a stored fact.**
     - **Every question or decision put to the user says what the thing is, gives an example from their own data, and says what their answer changes.**
     - **When a rule blocks part of a request, try once.** Name the rule (file and line), list the answers it accepts, say that the one given doesn't qualify, do the allowed part, and queue the rule change as an unticked `TASKS.md` item. Never ask the same thing twice. *Failure: the same confirmation was given four ways in 15 minutes and each audit failed on a different technicality, because no session said the user's real source could never qualify.*
     - **An approval of an outcome is not an approval of the code that produces it.** A change to a guardrail file (`tracker_io.py`, `scan.py`, a checker script, `SKILL.md`, `01-target-roles.md`) needs its own approval that names the file. Put the code change in the request, or ask before building it. *Failure: a waiver was approved, the matching script change was built without an approval naming the script, and an audit failed on that alone.*
@@ -77,7 +77,7 @@ Read `config.md` and `01-target-roles.md` first. `config.md` holds **facts about
 | `application_profile.py` | Read-only parse of `application-profile.md` for `fill`. Lists FACTUAL, KNOCKOUT, MISSING and REFUSED; never prints a value whose key looks like government ID, date of birth or bank details. |
 | `hooks/fill_js_guard.py` | PreToolUse hook for `fill`, active only in a folder with `application-profile.md`: blocks every browser `javascript_tool` call except the eight pinned read-only pages in `hooks/fill_read/`. |
 | `setup.py` | Creates your files from `templates/` in the project folder; never overwrites; refuses your home folder, `/` and the kit's own folder. |
-| `audit_checks.py` | Read-only exact checks for an audit (rule 18): `diff` says whether a change touched only data files; `coverage <file>` checks the scout's coverage line is present and adds up. |
+| `audit_checks.py` | Read-only exact checks for an audit (rule 18): `diff` says whether a change touched only data files (gitignored rule files are compared with a `baseline`); `coverage <file>` checks the scout's coverage line is present and adds up. |
 | `scan.py` | ATS scanner. Reads its screen from `01-target-roles.md` and its boards from `04-queries.md`; holds no settings. |
 | `hooks/privacy_before_push.py` | PreToolUse hook: the privacy check before a push (see rule 12). Self-checking: skipped until `.privacy-patterns` has terms. |
 | `kit_paths.py` | Finds your project folder (the working directory, or `$JOB_SEARCH_DIR`) and checks the `.job-search` marker. |
@@ -91,6 +91,7 @@ Read the mode file before running it. Don't work from memory.
 |---|---|---|
 | "run setup" | Make this folder a job-search folder: your files from templates, never overwriting; checks the hooks | `${CLAUDE_PLUGIN_ROOT}/modes/setup.md` |
 | "run the scout" / "any new roles" | Scan portals and queries for new postings | `${CLAUDE_PLUGIN_ROOT}/modes/scan.md` |
+| a board or Workday page refused a script (HTTP 429, 403, a challenge page) | What to do about a refusal, and what never to do | `${CLAUDE_PLUGIN_ROOT}/modes/scan.md` (the Workday rule) |
 | "discover" / "read my alerts" | Boards you aren't scanning, found from your labeled alert emails; the rejection question | `${CLAUDE_PLUGIN_ROOT}/modes/discover.md` |
 | paste a JD or URL | Full evaluation → report → tracker entry | `${CLAUDE_PLUGIN_ROOT}/modes/evaluate.md` |
 | "tailor for X" | Tailored resume against one JD | `${CLAUDE_PLUGIN_ROOT}/modes/tailor.md` |
@@ -164,7 +165,7 @@ A CSV-to-Sheets conversion can drop rows and report success. This happened: two 
 - **Coverage is structurally limited** when no browser session is active. Every auto report must open with the coverage line from `${CLAUDE_PLUGIN_ROOT}/modes/scan.md`: all queries in `04-queries.md` and all sources, naming what wasn't run, so limited coverage is never mistaken for a quiet market. Auto runs never read LinkedIn (see `${CLAUDE_PLUGIN_ROOT}/modes/scan.md` → *Terms of use*).
 - **Never report an absence without stating the denominator.** "The market is quiet" after running three queries is not a finding. The difference between a quiet market and an unread one is the entire value of the scan.
 - Auto runs **never** set a status to `Applied` — only your own word does that. An application is a human act.
-- **Statuses auto runs may set:** `New`, `Evaluated`, `Expired` — observable from the posting. `Expired` only for a role never applied to; when an applied role's posting closes, set `posting_closed_on` and leave the status alone.
+- **Statuses auto runs may set:** `New`, `Evaluated`, `Expired` — observable from the posting, as `integrity` step 5 defines gone (a refused fetch is not that). `Expired` only for a role never applied to; when an applied role's posting closes, set `posting_closed_on` and leave the status alone.
 - **Statuses auto runs may never set:** `Passed`, `Ghosted`, `Applied`, `Screening`, `Interviewing`, `Final`, `Offer`, `Accepted`. These require human knowledge about what actually happened.
 - **Deadlines inside 7 days break the batch** — surface immediately, not in the weekly roll-up.
 
@@ -182,7 +183,7 @@ Use exactly these strings in the tracker. Nothing else.
 
 Terminal: `Rejected` · `Withdrawn` · `Ghosted` (no response 21+ days) · `Passed` (you declined to apply) · `Expired` (posting closed **before you applied**)
 
-**A posting that closes after you applied is not `Expired`.** Your application is still live on their side. Record the date in `posting_closed_on` and leave the status as it is (`Applied`, `Screening`…). `Expired` is only for roles at `New`, `Evaluated` or `Tailored`.
+**A posting that closes after you applied is not `Expired`.** (Closed as `integrity` step 5 defines it; a refused fetch is not that.) Your application is still live on their side. Record the date in `posting_closed_on` and leave the status as it is (`Applied`, `Screening`…). `Expired` is only for roles at `New`, `Evaluated` or `Tailored`.
 
 **`Applied` means you saw the confirmation screen.** Some ATS forms ask for an emailed verification code at submit; a form closed before that step was never submitted. Don't set `Applied` until you confirm you saw the thank-you page. *Failure: a role was marked Applied, then reverted when the submission turned out to have stalled on a verification code.*
 

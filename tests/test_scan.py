@@ -318,6 +318,54 @@ try:
         r = scan_in(p)
         check(f"config error, {name}: exit 1, '{want}'", r.returncode == 1 and r.stdout.startswith("STOP: ") and want in r.stdout,
               r.stdout.strip()[:200])
+    # fetch(): an honest scanner name, and a refused fetch is reported as refused, never as closed. Crafted replies only.
+    import email.message, urllib.error, urllib.request
+    p = tempfile.mkdtemp(dir=T); write_config(p, 0, old); os.chdir(p)
+    m = load(os.path.join(T, "scan_new.py"), "scan_fetch")
+    kit_version = json.load(open(os.path.join(REPO, ".claude-plugin", "plugin.json")))["version"]
+    sent = []
+    class Reply:
+        def __init__(self, body): self.body = body
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return self.body
+    def http_error(code, **hdrs):
+        h = email.message.Message()
+        for k, v in hdrs.items(): h[k] = v
+        return urllib.error.HTTPError("https://example.com/x", code, "x", h, None)
+    def with_reply(reply):
+        def fake(req, timeout=12):
+            sent.append(req.get_header("User-agent"))
+            if isinstance(reply, BaseException): raise reply
+            return reply
+        real, urllib.request.urlopen = urllib.request.urlopen, fake
+        try: return m.fetch("https://example.com/x")
+        finally: urllib.request.urlopen = real
+    ok_reply = with_reply(Reply(b'{"jobs": []}'))
+    ua = sent[-1]
+    in_kit = load(os.path.join(REPO, "scan.py"), "scan_in_kit")  # the copy in T has no .claude-plugin next to it
+    check("fetch: sends the honest scanner name, versioned from plugin.json",
+          ua == m.USER_AGENT and re.fullmatch(r"job-search-agent-scan/\S+ \(personal job search script\)", ua)
+          and in_kit.USER_AGENT == f"job-search-agent-scan/{kit_version} (personal job search script)", (ua, in_kit.USER_AGENT))
+    check("fetch: the name is not a browser's and identifies no user (no Mozilla, email, URL or username)",
+          "Mozilla" not in ua and "@" not in ua and "http" not in ua and "github" not in ua.lower() and "kniverhell" not in ua, ua)
+    check("fetch: a good reply is still parsed", ok_reply == {"jobs": []}, ok_reply)
+    for name, reply in (("HTTP 429", http_error(429)), ("HTTP 403", http_error(403)),
+                        ("a challenge header on a 503", http_error(503, **{"cf-mitigated": "challenge"})),
+                        ("a challenge page served as 200", Reply(b"<html>Just a moment...</html>"))):
+        e = with_reply(reply).get("_error", "")
+        check(f"fetch: {name} is reported as refused or not verified, never as closed",
+              e.startswith("not verified:") and ("refused" in e or "challenge" in e) and not re.search(r"closed|gone|expired|not found|404", e, re.I), e)
+    for name, reply in (("a timeout", TimeoutError("timed out")), ("a refused connection", ConnectionRefusedError("refused")),
+                        ("HTTP 500", http_error(500))):
+        e = with_reply(reply).get("_error", "")
+        check(f"fetch: {name} is 'not verified', not closed", e.startswith("not verified:") and not re.search(r"closed|gone|expired|404", e, re.I), e)
+    check("fetch: only HTTP 404 and 410 say the thing is not there",
+          with_reply(http_error(404)) == {"_error": "HTTP 404"} and with_reply(http_error(410)) == {"_error": "HTTP 410"})
+    real, urllib.request.urlopen = urllib.request.urlopen, lambda req, timeout=12: (_ for _ in ()).throw(http_error(429))
+    try: hits, err = m.scan_greenhouse("some-board", "Some Co")
+    finally: urllib.request.urlopen = real
+    check("scan_greenhouse: a refused board returns no roles and an error that says refused", hits == [] and "refused" in err and "closed" not in err, err)
 finally:
     os.chdir("/"); shutil.rmtree(T)
 print(f"{'FAILED' if fails else 'passed'}: {fails} failure(s)"); sys.exit(1 if fails else 0)

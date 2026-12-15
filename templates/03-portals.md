@@ -42,6 +42,10 @@ Search (JSON):  POST to /wday/cxs/{company}/{company}/jobs  (requires browser se
 Workday renders dynamically — use browser search, not API. The `site:` dork is the fastest
 discovery path: `site:{company}.wd1.myworkdayjobs.com "product manager" "director"`
 
+If a Workday board refuses the first script request while a browser loads the same page, first make sure the script
+names itself honestly. If it is still refused, note the board here as `blocked to scripts`, open it by hand, or use the
+employer's own job-alert emails (`discover` reads them). The steps, and what not to do, are in `modes/scan.md`.
+
 ### iCIMS / SmartRecruiters / Taleo / custom ATS
 Verify manually. Pattern: search the careers page for the req title and confirm it appears
 on the employer's own domain.

@@ -56,9 +56,25 @@ check("negotiate: Facts first comes before Research, takes the numbers, asks onc
                                  "written or verbal", "deadline")))
 check("negotiate: first-year bonus timing bullet in Prep", "**First-year bonus timing**" in neg
       and neg.find("## Prep") < neg.find("**First-year bonus timing**") < neg.find("## Rules"))
-check("negotiate: Output saves a dated file, runs the claims check, commits locally as data",
-      "## Output" in neg and "reports/YYYY-MM-DD-company-slug-negotiate.md" in neg and "claims check" in neg
-      and "commit it locally as data (never push)" in neg and "negotiate file" in rule(12))
+check("negotiate: Output saves to tailored/, runs the claims check, no commit carve-out anywhere (rule 12 governs)",
+      "## Output" in neg and "tailored/YYYY-MM-DD-company-slug-negotiate.md" in neg and "claims check" in neg
+      and "reports/YYYY-MM-DD" not in neg and "commit it locally" not in neg and "negotiate file" not in rule(12)
+      and "-negotiate` file in `reports/`" not in integrity and "except the local data commit" not in skill)
+check("a refusal is not a closure: one home (integrity step 5) defines it; scan, evaluate and discover point there",
+      "Gone means" in integrity and "`not verified: refused`, never gone" in integrity and "one home for what \"closed\" means" in integrity
+      and "integrity` step 5" in scan and "integrity` step 5" in evaluate and "integrity` step 5" in read("modes", "discover.md")
+      and "Gone means" not in scan + evaluate + read("modes", "discover.md")
+      and skill.count("a refused fetch is not that") == 2 and "Gone means" not in skill)
+check("Workday blocks: scan.md holds the rule (no workarounds, paste the page, never retry); 03-portals points to it",
+      "blocked to scripts" in scan and "no copied browser cookies" in scan and "never retry, never try another client" in scan
+      and "ask the user to open the link and paste the page" in scan and "blocked to scripts" in read("templates", "03-portals.md")
+      and "`modes/scan.md`" in read("templates", "03-portals.md") and "copied browser cookies" not in read("templates", "03-portals.md"))
+check("Workday refusals are two steps in order: honest name first, then block (no workarounds)",
+      0 < scan.find("Name the scanner honestly first") < scan.find("Still refused under an honest name")
+      < scan.find("no copied browser cookies") and "names itself honestly" in read("templates", "03-portals.md"))
+check("routing: a refused script request routes to the Workday rule in scan.md; SKILL.md holds no copy of it",
+      "refused a script (HTTP 429, 403, a challenge page)" in skill and "(the Workday rule)" in skill
+      and "no copied browser cookies" not in skill and "Retry-After" not in skill)
 check("audits: rule 18 sends exact checks to audit_checks.py and leaves the model the rule changes",
       "`audit_checks.py`" in rule(18) and "only rule changes" in rule(18) and "audit_checks.py" in integrity
       and "audit_checks.py" in scan and "| `audit_checks.py` |" in skill)

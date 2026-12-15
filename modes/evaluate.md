@@ -6,7 +6,7 @@ Write the report to `reports/YYYY-MM-DD-company-slug.md` with these seven blocks
 
 ## Before you score
 
-- **Every re-score starts by re-verifying the posting** on the employer's own board. A rule change is a re-score trigger, and a re-score is a verification trigger. *Failure: a batch of re-scores after a rubric change found one posting already closed and one past 59 days; editing scores from notes would have caught neither.*
+- **Every re-score starts by re-verifying the posting** on the employer's own board. A refused fetch leaves it `not verified: refused`, never closed (`integrity` step 5): ask the user to open the link and paste the page (`scan` mode, Workday rule). A rule change is a re-score trigger, and a re-score is a verification trigger. *Failure: a batch of re-scores after a rubric change found one posting already closed and one past 59 days; editing scores from notes would have caught neither.*
 - **Read location from the JD body, not the posting's location tag.** Check the office list, pay bands by city, and any "approved to work elsewhere" wording before applying a relocation penalty. *Failure: a role tagged with one far-away city was scored as relocation, but the JD body named an office in the user's metro and allowed approved remote work; the score was understated by up to a full band.*
 - **Before scoring a location-blocked role, search the board for the same title in other locations.** Large employers often post one req per city. *Failure: none yet; the check was a habit, not a written step.*
 

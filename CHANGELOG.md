@@ -3,6 +3,36 @@
 Every release bumps `version` in `.claude-plugin/plugin.json` and adds an entry here, in the same commit. Installed
 copies update only when the version changes.
 
+## 1.6.1 (2026-12-15)
+
+Workday lesson: name the scanner honestly first; a refusal that survives that is a block; a refusal never means closed.
+
+- scan: an honest scanner name. `scan.py` now sends `job-search-agent-scan/<version> (personal job search script)` in
+  place of `Mozilla/5.0`, which half-presented the script as a browser. It identifies no user. A Workday tenant that
+  refused a browser-like name for a week answered the same request under an honest one. Tested against a Greenhouse, an
+  Ashby and a Lever board: all read.
+- scan: a refused fetch (HTTP 401, 403, 429, a challenge header or a challenge page) is reported as
+  `not verified: refused`; a timeout, connection error or other HTTP error as `not verified: ...`. Only HTTP 404 and 410
+  say a thing is not there.
+- Workday refusals, in order: first make sure the scanner names itself honestly (a script claiming to be a browser can be
+  refused for that alone). If it is still refused while a browser loads the same page, treat it as a block, not a rate
+  limit, with no workarounds. No pacing, retries, copied cookies, borrowed browser name, browser-like
+  handshake, proxy or scheduled browser. Mark the board blocked to scripts in `03-portals.md`, open it by hand, or use
+  the employer's job-alert emails. To verify a Workday posting you cannot fetch, ask the user to paste the page. The rule
+  is in `modes/scan.md`; `templates/03-portals.md` and a new row in the `SKILL.md` routing table point to it, so a
+  plain question about a refusal reaches it.
+- A refused fetch never marks a posting closed. `integrity` step 5 is the one home for what gone means (the employer's
+  own page says closed, the posting returns 404, or the board's listing no longer has it); `scan`, `evaluate` and
+  `discover` point there.
+- audit (corrections to 1.6.0): `audit_checks.py diff` could not see the gitignored rule files in a project folder and
+  said NO CHANGES after an edit. It now compares their hashes with `.audit-baseline.json`, written by the new
+  `baseline` command after an audit passes; with no baseline it never says NO CHANGES. `config.md`, `03-portals.md` and
+  `04-queries.md` are rule files (the test for any file: does changing it change what is found or how it scores?). The
+  coverage check strips markdown bold before matching.
+- negotiate (correction to 1.6.0): the prep file goes to `tailored/YYYY-MM-DD-company-slug-negotiate.md`, so the claims
+  check covers it, and committing follows `SKILL.md` rule 12 like every mode: the one-off exception is removed.
+  `integrity` step 7 says offer and market numbers in a negotiate file are not claims.
+
 ## 1.6.0 (2026-11-19)
 
 - audit: exact checks are now code. New read-only `audit_checks.py`: `diff` says whether a change (working tree,

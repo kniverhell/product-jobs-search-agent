@@ -26,10 +26,14 @@ try:
     sh("git", "add", "-A"); sh("git", "commit", "-qm", "base")
     r = audit("diff")
     check("no changes: says so, exit 0", r.returncode == 0 and "NO CHANGES" in r.stdout, r.stdout)
-    write("02-tracker.csv", "b\n"); write("reports/2026-11-19-acme-negotiate.md"); write("inbound/new.md"); write("09-facts.csv")
+    write("02-tracker.csv", "b\n"); write("tailored/2026-11-19-acme-negotiate.md"); write("inbound/new.md"); write("09-facts.csv")
     r = audit("diff")
     check("data files only (tracker, facts, report, inbound, untracked too): DATA-ONLY, exit 0",
           r.returncode == 0 and "DATA-ONLY: 4 file(s)" in r.stdout, r.stdout)
+    for f in ("config.md", "03-portals.md", "04-queries.md"):
+        write(f); r = audit("diff")
+        check(f"{f} changes what is found or scored: needs the model", r.returncode == 1 and f"needs-model  {f}" in r.stdout, r.stdout)
+        os.remove(os.path.join(T, f))
     write("01-target-roles.md", "b\n")
     r = audit("diff")
     check("a rule file in the change: names it, exit 1", r.returncode == 1 and "needs-model  01-target-roles.md" in r.stdout
@@ -49,6 +53,34 @@ try:
 finally:
     shutil.rmtree(T)
 
+# a project folder: personal rule files are gitignored, so git cannot see them; hashes against a baseline can
+P = tempfile.mkdtemp()
+def psh(*a): return subprocess.run(a, cwd=P, capture_output=True, text=True)
+def paudit(*a): return subprocess.run([sys.executable, SCRIPT, *a], cwd=P, capture_output=True, text=True)
+def pwrite(rel, text="x\n"): open(os.path.join(P, rel), "w").write(text)
+try:
+    psh("git", "init", "-q"); psh("git", "config", "user.email", "t@example.com"); psh("git", "config", "user.name", "t")
+    pwrite(".gitignore", "/config.md\n/01-target-roles.md\n/02-tracker.csv\n.audit-baseline.json\n")
+    pwrite("config.md"); pwrite("01-target-roles.md"); pwrite("02-tracker.csv")
+    psh("git", "add", "-A"); psh("git", "commit", "-qm", "base")
+    r = paudit("diff")
+    check("ignored rule files with no baseline: never NO CHANGES, exit 1",
+          r.returncode == 1 and "config.md (gitignored, no baseline)" in r.stdout and "NO CHANGES" not in r.stdout, r.stdout)
+    check("baseline writes the hashes", paudit("baseline").returncode == 0 and os.path.isfile(os.path.join(P, ".audit-baseline.json")))
+    r = paudit("diff")
+    check("after the baseline, untouched: NO CHANGES", r.returncode == 0 and "NO CHANGES" in r.stdout, r.stdout)
+    pwrite("02-tracker.csv", "y\n")
+    r = paudit("diff")
+    check("an ignored data file (tracker) is not seen and not a rule change: NO CHANGES", "NO CHANGES" in r.stdout, r.stdout)
+    pwrite("config.md", "edited\n")
+    r = paudit("diff")
+    check("an edit to an ignored rule file is caught: needs-model, exit 1",
+          r.returncode == 1 and "config.md (gitignored, changed since baseline)" in r.stdout, r.stdout)
+    pwrite("reports/ok.md") if os.path.isdir(os.path.join(P, "reports")) else None
+    check("--staged and rev-range read git only", paudit("diff", "--staged").stdout.strip() == "NO CHANGES")
+finally:
+    shutil.rmtree(P)
+
 # coverage line: the example in modes/scan.md passes, and each way of being wrong fails
 scan = open(os.path.join(REPO, "modes", "scan.md"), encoding="utf-8").read()
 ex = re.search(r"`(Queries run: .*?)`", scan, re.S).group(1)
@@ -61,6 +93,8 @@ check("fewer queries run than listed needs the not-run part", any("does not say"
 check("all queries run with a not-run part fails", any("every query ran" in f for f in bad("12 of 16", "16 of 16")))
 check("more run than listed fails", any("more than queries listed" in f for f in bad("12 of 16", "17 of 16")))
 check("a source left out fails", any("source not named: watchlist" in f for f in bad("watchlist ✓", "")))
+check("bold marks alone do not fail the line", ac.check_coverage(ex.replace("Queries run:", "**Queries run:**", 1).replace("Candidates: 31", "Candidates: **31**")) == [])
+check("any other difference still fails (one character in the label)", len(ac.check_coverage(ex.replace("Queries run:", "Queries ran:", 1))) == 1)
 d = tempfile.mkdtemp()
 try:
     open(os.path.join(d, "ok.md"), "w").write("# Run\n" + ex + "\n"); open(os.path.join(d, "bad.md"), "w").write("nothing\n")

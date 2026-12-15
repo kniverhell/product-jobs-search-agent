@@ -23,7 +23,7 @@ Level-appropriate comp for this company, stage, and geography. Base, bonus, equi
 - **Their likely pushback** and your response: budget constraints, band limits, geographic discount, internal equity. Have a line for each.
 
 ## Output
-Save the prep as a dated negotiate file, `reports/YYYY-MM-DD-company-slug-negotiate.md`. Run the claims check on it (`integrity` step 7: every claim about the user's experience traces to `06-proof-points.md`; the offer numbers are the user's and are not claims). Then commit it locally as data (never push).
+Save the prep as a dated negotiate file, `tailored/YYYY-MM-DD-company-slug-negotiate.md`. Run the claims check on it (`integrity` step 7: every claim about the user's experience traces to `06-proof-points.md`; the offer numbers are the user's and are not claims). Committing follows `SKILL.md` rule 12 like everything else.
 
 ## Rules
 - Never give a number first if it can be avoided. If pressed, give a range whose bottom is your target.

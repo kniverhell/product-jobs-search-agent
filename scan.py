@@ -371,15 +371,37 @@ def above_floor(comp_min, comp_max) -> bool:
 
 # ── Fetch ─────────────────────────────────────────────────────────────────────
 
+def _kit_version():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".claude-plugin", "plugin.json"), encoding="utf-8") as f:
+            return json.load(f)["version"]
+    except (OSError, ValueError, KeyError):
+        return "dev"
+
+
+# Says what this is and who sends it: a script, no name, email, repo or username (it goes to every board).
+USER_AGENT = f"job-search-agent-scan/{_kit_version()} (personal job search script)"
+REFUSED_CODES = (401, 403, 429)
+
+
 def fetch(url: str, timeout: int = 12):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    """JSON from a board, or {"_error": ...}. Only HTTP 404 or 410 says a thing is not there. Every other failure is
+    "not verified: ..." and never means closed; a refusal (401, 403, 429, a challenge page) gets no retry and no other
+    client; under this honest name it is a block on scripts (modes/scan.md, Workday)."""
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
-        return {"_error": f"HTTP {e.code}"}
+        if e.code in (404, 410):
+            return {"_error": f"HTTP {e.code}"}
+        if e.code in REFUSED_CODES or (e.headers and e.headers.get("cf-mitigated")):
+            return {"_error": f"not verified: refused (HTTP {e.code})"}
+        return {"_error": f"not verified: HTTP {e.code}"}
+    except ValueError:
+        return {"_error": "not verified: reply was not JSON (a challenge page?)"}
     except Exception as e:
-        return {"_error": str(e)[:120]}
+        return {"_error": f"not verified: {str(e)[:100]}"}
 
 
 def set_raw(n):
