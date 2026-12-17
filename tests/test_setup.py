@@ -87,6 +87,17 @@ try:
               and (b is None or snapshot(cwd) == b), r.stdout)
     r = subprocess.run([sys.executable, os.path.join(REPO, "setup.py")], cwd=REPO, capture_output=True, text=True)
     check("refuses the real kit repo", r.returncode == 1 and "kit's own folder" in r.stdout and not os.path.exists(os.path.join(REPO, ".job-search")), r.stdout)
+    # a headless discover writes under inbound/ in the project root: `git add -A` must never stage any of it
+    pg = os.path.join(T, "gitproj"); os.makedirs(pg)
+    subprocess.run(["git", "init", "-q"], cwd=pg)
+    setup(pg)
+    os.makedirs(os.path.join(pg, "inbound", "alerts"))
+    for rel in ("inbound/alerts/a.eml", "inbound/alerts-2026-12-17.csv", "inbound/scan-state.json"):
+        open(os.path.join(pg, rel), "w").write("x\n")
+    subprocess.run(["git", "add", "-A"], cwd=pg)
+    staged = subprocess.run(["git", "ls-files"], cwd=pg, capture_output=True, text=True).stdout.split()
+    check("git add -A never stages inbound/ (alert mail, parsed alerts, scan state)", not [f for f in staged if f.startswith("inbound/")], staged)
+    check("git add -A never stages a path under .claude/ that setup or a run creates", not [f for f in staged if f.startswith(".claude/")], staged)
 finally:
     shutil.rmtree(T)
 print(f"{'FAILED' if fails else 'passed'}: {fails} failure(s)"); sys.exit(1 if fails else 0)

@@ -75,6 +75,18 @@ check("Workday refusals are two steps in order: honest name first, then block (n
 check("routing: a refused script request routes to the Workday rule in scan.md; SKILL.md holds no copy of it",
       "refused a script (HTTP 429, 403, a challenge page)" in skill and "(the Workday rule)" in skill
       and "no copied browser cookies" not in skill and "Retry-After" not in skill)
+discover = read("modes", "discover.md")
+check("discover: the mail calls are given exactly, nothing added; a refusal is retried once as written, then reported",
+      "exactly these arguments and nothing else added: no `view` or other option" in discover
+      and "retry once exactly as written, then report the refusal" in discover and "never reword the query" in discover
+      and discover.count("exactly these arguments") == 1 and "`label_guard.py`" in discover)
+check("headless runs: no kit mode, script or template names a path under .claude/ (a headless Write there is refused)",
+      not any(".claude/" in open(os.path.join(REPO, *p), encoding="utf-8").read() for p in
+              [("modes", f) for f in os.listdir(os.path.join(REPO, "modes"))]
+              + [("commands", f) for f in os.listdir(os.path.join(REPO, "commands"))]
+              + [("templates", f) for f in os.listdir(os.path.join(REPO, "templates"))]
+              + [(f,) for f in ("setup.py", "scan.py", "tracker_io.py", "triage.py", "kit_paths.py")]
+              + [("hooks", "label_guard.py"), ("hooks", "session_start.py"), ("skills", "job-search-ops", "SKILL.md")]))
 check("audits: rule 18 sends exact checks to audit_checks.py and leaves the model the rule changes",
       "`audit_checks.py`" in rule(18) and "only rule changes" in rule(18) and "audit_checks.py" in integrity
       and "audit_checks.py" in scan and "| `audit_checks.py` |" in skill)

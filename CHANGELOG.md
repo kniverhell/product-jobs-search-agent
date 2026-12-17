@@ -3,6 +3,19 @@
 Every release bumps `version` in `.claude-plugin/plugin.json` and adds an entry here, in the same commit. Installed
 copies update only when the version changes.
 
+## 1.6.2 (2026-12-17)
+
+Four lessons from unattended `discover` runs elsewhere, each checked against the kit as it is.
+
+- discover: the Gmail calls are given exactly. `search_threads` and `get_message` are called with exactly the listed
+  arguments and nothing else added (no `view` or other option). A refused call is retried once exactly as written, then
+  reported; the query is never reworded to get around the label guard. The guard itself is unchanged.
+- Not applicable, checked and left alone: scheduled runs writing inside `.claude/` (the kit writes only under the
+  project folder's `inbound/`, which is gitignored; the label guard's state file is written by the hook in a temp
+  folder); saving fetched mail word for word (the kit never stores an email body; its parser reads only `.eml` files);
+  a smoke test that writes a probe file (the kit has no scheduled-discover smoke test).
+- Tests: the exact-call wording; no kit file names a path under `.claude/`; `git add -A` never stages `inbound/`.
+
 ## 1.6.1 (2026-12-15)
 
 Workday lesson: name the scanner honestly first; a refusal that survives that is a block; a refusal never means closed.
