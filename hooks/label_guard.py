@@ -30,7 +30,8 @@ has: (each may be negated with "-"). Blocked: OR, "|", { }, ( ), NOT, in:, categ
 and any other operator. Anything not on the allow-list is blocked rather than guessed.
 
 Reads by message or thread ID: a PostToolUse call records the IDs a label-scoped search returned, in this session; a
-read is allowed only for a recorded ID. State is a small file in the project's own scratch folder keyed by session ID.
+read is allowed only for a recorded ID. IDs add up across the session's searches and pages. Only threads that read in
+full and list their messages are recorded. State is a small file in the project's own scratch folder keyed by session ID.
 If the hook has no session ID, or cannot write its state, it cannot remember IDs, so every read by ID is blocked: that
 is the documented limit (README). Gmail matches a search by thread: a thread with one labeled message and other
 unlabeled ones is returned whole, so a recorded ID can lead to an unlabeled message in a mixed thread (README).
@@ -150,9 +151,44 @@ def ids_in(value):
     return out
 
 
+def reply_text(response):
+    """The reply as one string: text blocks are joined in order, so a reply split across blocks is whole again."""
+    if isinstance(response, str):
+        return response
+    if isinstance(response, list):
+        return "".join(reply_text(part) for part in response)
+    if isinstance(response, dict):
+        if "threads" in response:
+            return json.dumps(response)
+        return "".join(reply_text(response[k]) for k in ("text", "content", "result", "structuredContent") if k in response)
+    return ""
+
+
 def returned_ids(response):
-    text = json.dumps(response) if not isinstance(response, str) else response
-    return set(re.findall(r'"(?:id|threadId|thread_id|messageId|message_id)"\s*:\s*"([A-Za-z0-9_-]{6,})"', text.replace('\\"', '"')))
+    """Thread and message IDs from a search reply, read as JSON one thread at a time. Text after the list is ignored and
+    a cut-off thread ends the reading, so only threads that read in full count. A thread with no message list gives
+    nothing, not even its own ID: a one-message thread's ID equals its message ID. IDs inside a subject are just text."""
+    if isinstance(response, str):
+        try:                                  # the whole reply may be a JSON string wrapping the text blocks
+            inner = json.loads(response)
+            if not (isinstance(inner, dict) and "threads" in inner):
+                response = inner
+        except ValueError:
+            pass
+    text = reply_text(response)
+    start = re.search(r'"threads"\s*:\s*\[', text)
+    ids, pos, decoder = set(), start.end() if start else len(text), json.JSONDecoder()
+    while True:
+        pos = re.compile(r"[\s,]*").match(text, pos).end()
+        try:
+            thread, pos = decoder.raw_decode(text, pos)
+        except ValueError:                    # the end of the list, or a thread that was cut off
+            break
+        messages = thread.get("messages") if isinstance(thread, dict) else None
+        found = [m.get("id") for m in messages if isinstance(m, dict)] if isinstance(messages, list) else []
+        if found:
+            ids.update(i for i in [thread.get("id"), *found] if isinstance(i, str) and re.fullmatch(r"[A-Za-z0-9_-]{6,}", i))
+    return ids
 
 
 def block(reason):

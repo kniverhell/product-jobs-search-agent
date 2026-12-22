@@ -1,6 +1,17 @@
 # Job Search Agent — for Product Managers
 
-A file-based agentic system that runs a senior PM job search end to end. Built with [Claude Code](https://claude.ai/code). No external services, no subscriptions, no database.
+**Application tools write your applications. This decides which ones are worth writing.**
+
+If you already pay for Claude and can run Claude Code, you already have a job-search assistant. You don't need another subscription to decide which jobs are worth applying to.
+
+What that costs you:
+
+- **Claude usage.** A full run uses a fair amount of it, so a light plan may hit its limits.
+- **Some setup.** You need Claude Code and a terminal.
+- **You still apply.** The kit never submits an application, on purpose.
+- **No index of every listing.** It finds roles through your own job alerts, the boards you list and the searches you write.
+
+A file-based agentic system that runs a senior PM job search end to end. Built with [Claude Code](https://claude.ai/code). No external services, no subscription beyond Claude, no database.
 
 Based on career-ops ([career-ops-hq/career-ops](https://github.com/career-ops-hq/career-ops)) by Santiago Fernández de Valderrama ([@santifer](https://github.com/santifer)), MIT-licensed. Portions of this project are derived from it; see [NOTICE](NOTICE). Not affiliated with or endorsed by the career-ops project.
 
@@ -22,9 +33,7 @@ Inside a Claude Code session the same install works as `/plugin install job-sear
 
 ## The problem this solves
 
-Application tools write your applications. This decides which ones are worth writing and holds every claim to your evidence ledger.
-
-Most AI job search tools stop at resume rewriting. This one runs the whole operation:
+Most AI job search tools stop at resume rewriting. This one runs the whole operation and holds every claim to your evidence ledger:
 
 - **Finds roles** — query-led web discovery, watchlist passes, and a Python ATS scanner across 27 boards
 - **Verifies them** — every role confirmed on the employer's own ATS before any effort goes into it
