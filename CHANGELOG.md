@@ -3,6 +3,21 @@
 Every release bumps `version` in `.claude-plugin/plugin.json` and adds an entry here, in the same commit. Installed
 copies update only when the version changes.
 
+## 1.6.3 (2026-12-22)
+
+Label guard reads search replies properly; the README leads with what the kit is for.
+
+- label guard: a search reply is read as JSON, one thread at a time, instead of matched as text. A reply split across
+  text blocks keeps all its IDs; a cut-off reply keeps only the threads that read in full; a thread with no message list
+  records nothing, not even its own ID; text shaped like an ID in an email subject is no longer recorded. The label
+  check, the blocked tools and failing closed are unchanged. Tested on fictional replies, not against live Gmail.
+- Not applicable, checked and left alone: a second search erasing the first one's IDs (they already added up; now pinned
+  by tests); the order of a cap on roles per discover run (the kit has no cap and carries nothing over).
+- README: the pitch and what the kit costs to run come before the install steps; "no subscriptions" is now "no
+  subscription beyond Claude".
+- gitignore: `.env` and `.env.*` are ignored in the kit and in new project folders. Setup never edits an existing
+  `.gitignore`; it lists the missing lines.
+
 ## 1.6.2 (2026-12-17)
 
 Four lessons from unattended `discover` runs elsewhere, each checked against the kit as it is.
