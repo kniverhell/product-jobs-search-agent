@@ -52,7 +52,8 @@ Start with people, then rules, then boards. Run setup first (Step 1b), then:
    project folder and never add it to git. The kit doesn't import it, and no agent opens LinkedIn.
 2. **Fill in `config.md` and `01-target-roles.md`** (Steps 2 and 4). Not sure what you want yet? Get grilled first
    (below).
-3. **Fill in `07-network.md` from the export,** by hand: the people you actually know, not every row.
+3. **Fill in `07-network.md` from the export,** by hand: the people you actually know, not every row. Since
+   December 20, 2026, the export no longer includes current company or title, so add where each person works yourself.
 4. **Label your job alerts and run `discover`:** see [modes/discover.md](modes/discover.md). It starts with a board
    scan, so it needs your `scan-screen` block and at least one real line in `scan-boards` (see *Optional: scan.py
    configuration*).
