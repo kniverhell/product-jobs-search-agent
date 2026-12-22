@@ -22,6 +22,10 @@
 /.privacy-patterns
 /.privacy-allow
 
+# Secrets: the kit needs none, so none should ever be committed
+.env
+.env.*
+
 # Local Claude Code hook script and settings
 /.claude/hooks/privacy_before_push.py
 /.claude/settings.local.json
